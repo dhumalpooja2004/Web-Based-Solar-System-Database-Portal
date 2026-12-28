@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tools & Quiz — Solar Atlas</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="space-bg">
+  <div class="page-frame">
+    <nav class="topbar">
+      <a href="/index.html" class="brand">Solar Atlas</a>
+      <div class="nav-links">
+        <a href="/index.html">Home</a>
+        <a href="/planets.html">All Planets</a>
+        <a href="/tools.html" class="active">Tools & Quiz</a>
+        <a href="/admin.html">Admin</a>
+      </div>
+    </nav>
+
+    <main class="container" style="display:grid; gap:20px;">
+      <section class="glass-panel">
+        <h2>Weight on Other Worlds</h2>
+        <div style="display:flex; gap:10px; align-items:center; margin:12px 0;">
+          <label for="weightInput">Your weight (kg):</label>
+          <input id="weightInput" type="number" value="60" min="1" max="500" />
+        </div>
+        <div id="weightResults" class="specs-grid"></div>
+      </section>
+
+      <section class="glass-panel">
+        <h2>Quick Astronomy Quiz</h2>
+        <div id="quizBox" style="margin-top:12px;"></div>
+      </section>
+
+      <section class="glass-panel">
+        <h2>Saved Bookmarks</h2>
+        <div id="bookmarkBox" class="chips" style="justify-content:flex-start; margin-top:12px;"></div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <span>Solar Atlas — Interactive Learning Suite</span>
+      <span>Client Bookmarks & Live API</span>
+    </footer>
+  </div>
+
+  <script src="/space-visuals.js"></script>
+  <script>
+    const EARTH_G = 9.807;
+    const weightInput = document.getElementById("weightInput");
+    const weightResults = document.getElementById("weightResults");
+    const quizBox = document.getElementById("quizBox");
+    const bookmarkBox = document.getElementById("bookmarkBox");
+    let bodiesData = [];
+
+    function parseGravity(gStr) {
+      const match = String(gStr || "").match(/[\d.]+/);
+      return match ? parseFloat(match[0]) : null;
+    }
+
+    function renderWeights() {
+      const kg = parseFloat(weightInput.value) || 0;
+      const cards = bodiesData
+        .map((b) => ({ b, g: parseGravity(b.gravity_ms2) }))
+        .filter((x) => x.g !== null)
+        .map(({ b, g }) => {
+          const w = ((kg / EARTH_G) * g).toFixed(1);
+          return `<div class="spec-card"><small>${b.name}</small><strong>${w} kg</strong></div>`;
+        });
+      weightResults.innerHTML = cards.join("");
+    }
+
+    function renderBookmarks() {
+      const saved = JSON.parse(localStorage.getItem("solar_bookmarks") || "[]");
+      bookmarkBox.innerHTML = saved.length
+        ? saved.map((s) => `<a class="chip active" href="/planet-detail.html?slug=${encodeURIComponent(s)}">${s}</a>`).join("")
+        : `<p class="muted">No bookmarks yet. Save slugs from the console or add below.</p>`;
+    }
+
+    function renderQuiz() {
+      if (bodiesData.length < 2) return;
+      const target = bodiesData[Math.floor(Math.random() * bodiesData.length)];
+      const choices = [...bodiesData].sort(() => 0.5 - Math.random()).slice(0, 3);
+      if (!choices.some((c) => c.slug === target.slug)) choices[0] = target;
+
+      quizBox.innerHTML = `
+        <p><strong>Clue:</strong> Category is <em>${target.category}</em>, gravity is <em>${target.gravity_ms2 || "N/A"}</em>.</p>
+        <div class="chips" style="justify-content:flex-start; margin-top:10px;">
+          ${choices.map((c) => `<button class="chip" data-slug="${c.slug}">${c.name}</button>`).join("")}
+        </div>
+        <p id="quizFeedback" class="muted" style="margin-top:10px;"></p>
+      `;
+
+      quizBox.querySelectorAll("button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const ok = btn.dataset.slug === target.slug;
+          document.getElementById("quizFeedback").textContent = ok
+            ? `Correct! It is ${target.name}.`
+            : `Not quite — the answer is ${target.name}.`;
+          const saved = new Set(JSON.parse(localStorage.getItem("solar_bookmarks") || "[]"));
+          saved.add(target.slug);
+          localStorage.setItem("solar_bookmarks", JSON.stringify([...saved]));
+          renderBookmarks();
+        });
+      });
+    }
+
+    (async () => {
+      const res = await fetch("/api/bodies");
+      bodiesData = await res.json();
+      renderWeights();
+      renderQuiz();
+      renderBookmarks();
+      weightInput.addEventListener("input", renderWeights);
+    })();
+  </script>
+</body>
+</html>
