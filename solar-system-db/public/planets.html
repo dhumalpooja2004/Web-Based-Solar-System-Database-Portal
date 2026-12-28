@@ -1,41 +1,110 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>All Planets - Solar System</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Planets & Bodies — Solar System Portal</title>
+  <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
-    <nav class="navbar">
-        <div class="logo">Solar System</div>
-        <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="sun.html">Sun</a></li>
-            <li><a href="earth.html">Earth &amp; Moon</a></li>
-            <li><a href="planets.html" class="active">All Planets</a></li>
-        </ul>
-    </nav>
-    <main class="page-main">
-        <h1 class="page-title">All Planets</h1>
-        <p>Loaded dynamically from MySQL via <code>/api/planets</code>.</p>
-        <div id="planets-grid" class="grid">Loading...</div>
-    </main>
-    <script>
-        fetch("/api/planets")
-            .then((res) => res.json())
-            .then((planets) => {
-                const grid = document.getElementById("planets-grid");
-                grid.innerHTML = planets.map((p) => `
-                    <a class="card card-link" href="planet-detail.html?planet=${encodeURIComponent(p.slug)}">
-                        <h3>${p.planet_order}. ${p.name}</h3>
-                        <p>${p.tagline}</p>
-                    </a>
-                `).join("");
-            })
-            .catch(() => {
-                document.getElementById("planets-grid").textContent = "Failed to load planets from API.";
-            });
-    </script>
+<body class="space-bg">
+  <nav class="topbar">
+    <a href="/index.html" class="brand">Solar Atlas</a>
+    <div class="nav-links">
+      <a href="/index.html">Home</a>
+      <a href="/planets.html" class="active">All Planets</a>
+      <a href="/sun.html">Sun</a>
+      <a href="/earth.html">Earth</a>
+      <a href="/moon.html">Moon</a>
+    </div>
+  </nav>
+
+  <header class="page-hero">
+    <p class="eyebrow">Interactive Catalog</p>
+    <h1>Sun, Planets & Moon</h1>
+    <p class="subtitle">Click any card to open its dedicated detail page.</p>
+    <div class="controls">
+      <input id="searchInput" type="search" placeholder="Search Sun, Earth, Moon, Mars..." />
+      <div id="filterChips" class="chips">
+        <button class="chip active" data-cat="All">All</button>
+        <button class="chip" data-cat="Star">Star</button>
+        <button class="chip" data-cat="Terrestrial">Terrestrial</button>
+        <button class="chip" data-cat="Gas Giant">Gas Giant</button>
+        <button class="chip" data-cat="Ice Giant">Ice Giant</button>
+        <button class="chip" data-cat="Natural Satellite">Moon</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="cardsGrid" class="cards-grid"></div>
+  </main>
+
+  <script src="/space-visuals.js"></script>
+  <script>
+    const grid = document.getElementById("cardsGrid");
+    const searchInput = document.getElementById("searchInput");
+    let activeCategory = "All";
+    const dedicatedPages = new Set(["sun", "earth", "moon"]);
+
+    async function loadBodies() {
+      grid.innerHTML = `<p class="muted">Loading celestial bodies...</p>`;
+      const params = new URLSearchParams();
+      if (activeCategory !== "All") params.set("category", activeCategory);
+      if (searchInput.value.trim()) params.set("search", searchInput.value.trim());
+
+      const res = await fetch(`/api/bodies?${params.toString()}`);
+      const data = await res.json();
+
+      if (!data.length) {
+        grid.innerHTML = `<p class="muted">No matching celestial body found.</p>`;
+        return;
+      }
+
+      grid.innerHTML = data.map((b) => {
+        const fallback = getSpaceVisualSvg(b.slug, b.name, b.accent_color, 360);
+        const href = dedicatedPages.has(b.slug)
+          ? `/${b.slug}.html`
+          : `/planet-detail.html?slug=${encodeURIComponent(b.slug)}`;
+        return `
+          <a class="body-card" href="${href}" style="--accent:${b.accent_color}">
+            <div class="card-media">
+              <img src="${b.image_url || fallback}" alt="${b.name}" onerror="this.onerror=null;this.src='${fallback}'" />
+              <span class="badge">${b.category}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-head">
+                <h2>${b.name}</h2>
+                <span class="gravity">${b.gravity_ms2 || ""}</span>
+              </div>
+              <p class="tagline">${b.tagline}</p>
+              <div class="mini-stats">
+                <div><small>Diameter</small><strong>${b.diameter_km || "-"}</strong></div>
+                <div><small>Moons</small><strong>${b.moons_count ?? 0}</strong></div>
+              </div>
+              <span class="cta-link">Open Detail Page →</span>
+            </div>
+          </a>
+        `;
+      }).join("");
+    }
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        btn.classList.add("active");
+        activeCategory = btn.dataset.cat;
+        loadBodies();
+      });
+    });
+
+    searchInput.addEventListener("input", () => loadBodies());
+    loadBodies();
+  </script>
+    <footer class="page-footer">
+    <span>Solar Atlas — Relational Planetary Portal</span>
+    <span>Powered by Express & MySQL</span>
+  </footer>
+</div>
+
 </body>
 </html>

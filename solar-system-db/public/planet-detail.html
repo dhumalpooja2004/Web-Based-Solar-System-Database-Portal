@@ -1,60 +1,88 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Planet Details</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planet Details — Solar System Portal</title>
+  <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
-    <nav class="navbar">
-        <div class="logo">Solar System</div>
-        <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="sun.html">Sun</a></li>
-            <li><a href="earth.html">Earth &amp; Moon</a></li>
-            <li><a href="planets.html" class="active">All Planets</a></li>
-        </ul>
-    </nav>
-    <main class="page-main">
-        <a href="planets.html" class="back-link">&larr; Back to All Planets</a>
-        <h1 id="planet-name" class="page-title">Loading...</h1>
-        <p id="planet-tagline"></p>
-        <div id="specs-grid" class="grid"></div>
-        <div class="card fact-box">
-            <h3>Fun Fact</h3>
-            <p id="planet-fact"></p>
-        </div>
-    </main>
-    <script>
-        const slug = new URLSearchParams(window.location.search).get("planet") || "earth";
-        fetch(`/api/planets/${encodeURIComponent(slug)}`)
-            .then((res) => {
-                if (!res.ok) throw new Error("Not found");
-                return res.json();
-            })
-            .then((p) => {
-                document.title = `${p.name} - Solar System`;
-                document.getElementById("planet-name").textContent = p.name;
-                document.getElementById("planet-tagline").textContent = p.tagline;
-                document.getElementById("planet-fact").textContent = p.fun_fact;
+<body class="space-bg">
+  <nav class="topbar">
+    <a href="/index.html" class="brand">Solar Atlas</a>
+    <div class="nav-links">
+      <a href="/index.html">Home</a>
+      <a href="/planets.html" class="active">All Planets</a>
+      <a href="/sun.html">Sun</a>
+      <a href="/earth.html">Earth</a>
+      <a href="/moon.html">Moon</a>
+    </div>
+  </nav>
 
-                const items = [
-                    ["Type", p.planet_type],
-                    ["Distance from Sun", p.distance_from_sun],
-                    ["Orbital Period", p.orbital_period],
-                    ["Moons", p.moons],
-                    ["Surface Temp", p.surface_temp],
-                    ["Atmosphere", p.atmosphere]
-                ];
+  <main id="detailRoot" class="container detail-wrap">
+    <p class="muted">Loading details...</p>
+  </main>
 
-                document.getElementById("specs-grid").innerHTML = items.map(([k, v]) => `
-                    <div class="card"><h3>${k}</h3><p>${v}</p></div>
-                `).join("");
-            })
-            .catch(() => {
-                document.getElementById("planet-name").textContent = "Planet not found";
-            });
-    </script>
+  <script src="/space-visuals.js"></script>
+  <script>
+    const slug = (new URLSearchParams(location.search).get("slug") || "mars").toLowerCase();
+    const root = document.getElementById("detailRoot");
+
+    (async () => {
+      const res = await fetch(`/api/bodies/${encodeURIComponent(slug)}`);
+      if (!res.ok) {
+        root.innerHTML = `<div class="glass-panel"><h2>Body not found</h2><a href="/planets.html" class="btn">All Bodies</a></div>`;
+        return;
+      }
+      const { body: b, prev, next } = await res.json();
+      document.title = `${b.name} — Solar System Portal`;
+      const facts = parseFacts(b.fun_facts);
+      const fallback = getSpaceVisualSvg(b.slug, b.name, b.accent_color, 520);
+      const pageLink = (s) => (["sun", "earth", "moon"].includes(s) ? `/${s}.html` : `/planet-detail.html?slug=${s}`);
+
+      root.innerHTML = `
+        <section class="detail-hero" style="--accent:${b.accent_color}">
+          <div class="detail-visual">
+            <img src="${b.image_url || fallback}" alt="${b.name}" onerror="this.onerror=null;this.src='${fallback}'" />
+          </div>
+          <div class="detail-info">
+            <span class="badge">${b.category}</span>
+            <h1>${b.name}</h1>
+            <p class="lead">${b.tagline}</p>
+            <p class="overview">${b.overview}</p>
+            <div class="meta-pill"><strong>Atmosphere:</strong> ${b.atmosphere || "N/A"}</div>
+          </div>
+        </section>
+
+        <section class="specs-grid">
+          <div class="spec-card"><small>Distance</small><strong>${b.distance_from_parent || "-"}</strong></div>
+          <div class="spec-card"><small>Diameter</small><strong>${b.diameter_km || "-"}</strong></div>
+          <div class="spec-card"><small>Mass</small><strong>${b.mass_info || "-"}</strong></div>
+          <div class="spec-card"><small>Gravity</small><strong>${b.gravity_ms2 || "-"}</strong></div>
+          <div class="spec-card"><small>Orbital Period</small><strong>${b.orbital_period || "-"}</strong></div>
+          <div class="spec-card"><small>Day Length</small><strong>${b.day_length || "-"}</strong></div>
+          <div class="spec-card"><small>Temperature</small><strong>${b.surface_temp || "-"}</strong></div>
+          <div class="spec-card"><small>Known Moons</small><strong>${b.moons_count ?? 0}</strong></div>
+        </section>
+
+        <section class="glass-panel">
+          <h2>Did You Know?</h2>
+          <ul class="facts-list">${facts.map((f) => `<li>${f}</li>`).join("")}</ul>
+        </section>
+
+        <nav class="pager">
+          ${prev ? `<a class="btn ghost" href="${pageLink(prev.slug)}">← ${prev.name}</a>` : `<span></span>`}
+          <a class="btn ghost" href="/planets.html">All Bodies</a>
+          ${next ? `<a class="btn" href="${pageLink(next.slug)}">${next.name} →</a>` : `<span></span>`}
+        </nav>
+      `;
+    })();
+  </script>
+    <footer class="page-footer">
+    <span>Solar Atlas — Relational Planetary Portal</span>
+    <span>Powered by Express & MySQL</span>
+  </footer>
+</div>
+
 </body>
 </html>
+

@@ -1,34 +1,88 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Solar System - Earth &amp; Moon</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Earth — Solar System Portal</title>
+  <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
-    <nav class="navbar">
-        <div class="logo">Solar System</div>
-        <ul class="nav-links">
-            <li><a href="index.html">Home</a></li>
-            <li><a href="sun.html">Sun</a></li>
-            <li><a href="earth.html" class="active">Earth &amp; Moon</a></li>
-            <li><a href="planets.html">All Planets</a></li>
-        </ul>
-    </nav>
-    <main class="page-main">
-        <h1 class="page-title">Earth &amp; Moon</h1>
-        <p>Earth orbits the Sun while the Moon orbits Earth simultaneously.</p>
-        <div class="grid">
-            <div class="card">
-                <h3>Natural Satellite</h3>
-                <p>1 (Moon)</p>
-            </div>
-            <div class="card">
-                <h3>Animation Cycles</h3>
-                <p>Earth: 36.5s, Moon: 2.7s</p>
-            </div>
-        </div>
-    </main>
+<body class="space-bg">
+  <nav class="topbar">
+    <a href="/index.html" class="brand"> Solar Atlas</a>
+    <div class="nav-links">
+      <a href="/index.html">Home</a>
+      <a href="/planets.html">All Planets</a>
+      <a href="/sun.html">Sun</a>
+      <a href="/earth.html" class="active">Earth</a>
+      <a href="/moon.html">Moon</a>
+    </div>
+  </nav>
+
+  <main id="earthRoot" class="container detail-wrap">
+    <p class="muted">Loading Earth details...</p>
+  </main>
+
+  <script src="/space-visuals.js"></script>
+  <script>
+    const SLUG = "earth";
+    const root = document.getElementById("earthRoot");
+
+    (async () => {
+      const res = await fetch(`/api/bodies/${SLUG}`);
+      if (!res.ok) {
+        root.innerHTML = `<div class="glass-panel"><h2>Earth data not found</h2><a href="/planets.html" class="btn">All Bodies</a></div>`;
+        return;
+      }
+      const { body: b } = await res.json();
+      const facts = parseFacts(b.fun_facts);
+      const fallback = getSpaceVisualSvg(b.slug, b.name, b.accent_color, 520);
+
+      root.innerHTML = `
+        <section class="detail-hero" style="--accent:${b.accent_color}">
+          <div class="detail-visual">
+            <img src="${b.image_url || fallback}" alt="${b.name}" onerror="this.onerror=null;this.src='${fallback}'" />
+          </div>
+          <div class="detail-info">
+            <span class="badge">${b.category}</span>
+            <h1>${b.name}</h1>
+            <p class="lead">${b.tagline}</p>
+            <p class="overview">${b.overview}</p>
+            <div class="meta-pill"><strong>Atmosphere:</strong> ${b.atmosphere || "N/A"}</div>
+          </div>
+        </section>
+
+        <section class="specs-grid">
+          <div class="spec-card"><small>Distance from Sun</small><strong>${b.distance_from_parent || "-"}</strong></div>
+          <div class="spec-card"><small>Diameter</small><strong>${b.diameter_km || "-"}</strong></div>
+          <div class="spec-card"><small>Mass</small><strong>${b.mass_info || "-"}</strong></div>
+          <div class="spec-card"><small>Gravity</small><strong>${b.gravity_ms2 || "-"}</strong></div>
+          <div class="spec-card"><small>Orbital Period</small><strong>${b.orbital_period || "-"}</strong></div>
+          <div class="spec-card"><small>Day Length</small><strong>${b.day_length || "-"}</strong></div>
+          <div class="spec-card"><small>Temperature</small><strong>${b.surface_temp || "-"}</strong></div>
+          <div class="spec-card"><small>Natural Satellite</small><strong>${b.moons_count ?? 1} (Moon)</strong></div>
+        </section>
+
+        <section class="glass-panel">
+          <h2>Earth Facts</h2>
+          <ul class="facts-list">${facts.map((f) => `<li>${f}</li>`).join("")}</ul>
+        </section>
+
+        <nav class="pager">
+          <a class="btn ghost" href="/planet-detail.html?slug=venus">← Venus</a>
+          <a class="btn ghost" href="/planets.html">All Bodies</a>
+          <a class="btn" href="/moon.html">Moon →</a>
+        </nav>
+      `;
+    })();
+  </script>
+    <footer class="page-footer">
+    <span>Solar Atlas — Relational Planetary Portal</span>
+    <span>Powered by Express & MySQL</span>
+  </footer>
+</div>
+
 </body>
 </html>
+
+
+

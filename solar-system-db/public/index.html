@@ -1,27 +1,416 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Solar System - Home</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solar Atlas</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    /* Outer full-page border frame */
+    .page-frame {
+      min-height: 100vh;
+      margin: 14px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 26px;
+      box-shadow:
+        inset 0 0 0 1px rgba(148, 163, 184, 0.14),
+        0 0 40px rgba(2, 6, 23, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: clip;
+    }
+
+    .page-frame .topbar {
+      border-radius: 26px 26px 0 0;
+    }
+
+    .page-footer {
+      margin-top: auto;
+      padding: 18px 6%;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.88rem;
+      background: rgba(5, 8, 17, 0.6);
+    }
+
+    .orbit-stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 24px 12px;
+      border-radius: 20px;
+      background: radial-gradient(circle at center, rgba(30, 41, 59, 0.45), rgba(5, 8, 17, 0.95));
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .orbit-container {
+      font-size: clamp(5.5px, 1.45vw, 10px);
+      width: 40em;
+      height: 40em;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .orbit-sun {
+      position: absolute;
+      top: 15em;
+      left: 15em;
+      width: 10em;
+      height: 10em;
+      background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b 65%, #ea580c);
+      border-radius: 50%;
+      box-shadow: 0 0 3.5em rgba(251, 191, 36, 0.9), 0 0 1.2em #fff;
+      cursor: pointer;
+      transition: transform 0.25s ease;
+    }
+    .orbit-sun:hover { transform: scale(1.06); }
+
+    .orbit-earth,
+    .orbit-moon {
+      position: absolute;
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.75) transparent transparent transparent;
+      border-width: 0.14em 0.14em 0 0;
+      border-radius: 50%;
+    }
+
+    .orbit-earth {
+      top: 5em;
+      left: 5em;
+      width: 30em;
+      height: 30em;
+      animation: cosmosOrbit 36.5s linear infinite;
+    }
+
+    .orbit-moon {
+      top: 0;
+      right: 0;
+      width: 8em;
+      height: 8em;
+      animation: cosmosOrbit 2.7s linear infinite;
+    }
+
+    .orbit-earth::before,
+    .orbit-moon::before {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+    }
+
+    .orbit-earth::before {
+      top: 2.8em;
+      right: 2.8em;
+      width: 3em;
+      height: 3em;
+      background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
+      box-shadow: 0 0 1.2em rgba(56, 189, 248, 0.75);
+    }
+
+    .orbit-moon::before {
+      top: 0.8em;
+      right: 0.2em;
+      width: 1.3em;
+      height: 1.2em;
+      background: radial-gradient(circle at 35% 35%, #f8fafc, #94a3b8);
+      box-shadow: 0 0 0.7em rgba(226, 232, 240, 0.65);
+    }
+
+    .orbit-stage-wrap:hover .orbit-earth,
+    .orbit-stage-wrap:hover .orbit-moon {
+      animation-play-state: paused;
+    }
+
+    @keyframes cosmosOrbit {
+      to { transform: rotate(360deg); }
+    }
+
+    .orbit-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .spotlight-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 2.2fr) minmax(270px, 1fr);
+      gap: 20px;
+      align-items: stretch;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .spotlight-layout { grid-template-columns: 1fr; }
+    }
+
+    /* Featured Spotlight card height boost */
+    .spotlight-layout .cards-grid {
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 24px;
+    }
+
+    .spotlight-layout .body-card {
+      min-height: 440px;
+    }
+
+    .spotlight-layout .card-media {
+      height: 255px;
+    }
+
+    .spotlight-layout .card-body {
+      padding: 22px;
+      gap: 12px;
+    }
+
+    .about-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      background:
+        radial-gradient(circle at top right, rgba(56, 189, 248, 0.14), transparent 55%),
+        var(--panel);
+    }
+
+    .about-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .about-metric {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+    }
+
+    .about-metric small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.74rem;
+      margin-bottom: 2px;
+    }
+
+    .about-notes {
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+      color: #cbd5e1;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .compare-table-wrap {
+      overflow-x: auto;
+      margin-top: 12px;
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .compare-table th,
+    .compare-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .compare-table th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .compare-table tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
+  </style>
 </head>
-<body>
-    <nav class="navbar">
-        <div class="logo">Solar System</div>
-        <ul class="nav-links">
-            <li><a href="index.html" class="active">Home</a></li>
-            <li><a href="sun.html">Sun</a></li>
-            <li><a href="earth.html">Earth &amp; Moon</a></li>
-            <li><a href="planets.html">All Planets</a></li>
-        </ul>
+<body class="space-bg">
+  <div class="page-frame">
+    <nav class="topbar">
+      <a href="/index.html" class="brand">Solar Atlas</a>
+      <div class="nav-links">
+        <a href="/index.html" class="active">Home</a>
+        <a href="/planets.html">All Planets</a>
+        <a href="/sun.html">Sun</a>
+        <a href="/earth.html">Earth</a>
+        <a href="/moon.html">Moon</a>
+      </div>
     </nav>
-    <main class="home-main">
-        <div class="container">
-            <div class="sun"></div>
-            <div class="earth">
-                <div class="moon"></div>
-            </div>
+
+    <header class="page-hero">
+      <p class="eyebrow">Interactive Astronomy Portal</p>
+      <h1>Explore the Solar System</h1>
+      <p class="subtitle">
+        Live CSS orbit animation on the home page plus dedicated pages for the Sun, Earth, Moon, and every planet.
+      </p>
+      <div class="chips" style="margin-bottom: 18px;">
+        <a class="btn" href="/planets.html">Browse All Bodies</a>
+        <a class="btn ghost" href="/sun.html">Visit Sun</a>
+        <a class="btn ghost" href="/earth.html">Visit Earth</a>
+        <a class="btn ghost" href="/moon.html">Visit Moon</a>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="glass-panel" style="margin-bottom: 24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+          <div>
+            <p class="eyebrow" style="margin-bottom:4px;">Live Animation</p>
+            <h2>Sun, Earth & Moon Orbit</h2>
+          </div>
+          <div class="chips">
+            <a class="btn ghost" href="/sun.html">Sun</a>
+            <a class="btn ghost" href="/earth.html">Earth</a>
+            <a class="btn ghost" href="/moon.html">Moon</a>
+          </div>
         </div>
-        <a href="planets.html" class="cta-btn">Explore Planets</a>
+
+        <div class="orbit-stage-wrap">
+          <div class="orbit-container" aria-label="Animated Sun, Earth, and Moon orbits">
+            <a href="/sun.html" class="orbit-sun" title="Open Sun Page"></a>
+            <div class="orbit-earth">
+              <div class="orbit-moon"></div>
+            </div>
+          </div>
+          <p class="orbit-caption">
+            Hover over the orbit to pause • Click the Sun to open its detail page
+          </p>
+        </div>
+      </section>
+
+      <div class="spotlight-layout">
+        <section class="glass-panel">
+          <h2 style="margin-bottom: 12px;">Featured Spotlight</h2>
+          <div id="spotlightGrid" class="cards-grid"></div>
+        </section>
+
+        <aside class="glass-panel about-panel">
+          <p class="eyebrow" style="margin-bottom:0;">Project Blueprint</p>
+          <h2>About Solar Atlas</h2>
+          <p class="tagline">
+            A full-stack astronomy portal combining live relational planetary records with tailored visual storytelling.
+          </p>
+
+          <div class="about-metrics">
+            <div class="about-metric">
+              <small>Catalog Size</small>
+              <strong>10 Bodies</strong>
+            </div>
+            <div class="about-metric">
+              <small>Backend Stack</small>
+              <strong>Node & MySQL</strong>
+            </div>
+            <div class="about-metric">
+              <small>Custom Views</small>
+              <strong>Sun, Earth, Moon</strong>
+            </div>
+            <div class="about-metric">
+              <small>Resilience</small>
+              <strong>SVG Fallback</strong>
+            </div>
+          </div>
+
+          <ul class="about-notes">
+            <li>Ordered <code>body_order</code> pagination powers seamless Previous and Next planet hops.</li>
+            <li>Search and category filters query <code>/api/bodies</code> directly for instant catalog updates.</li>
+            <li>Procedural vector artwork keeps every card crisp even when offline image files are absent.</li>
+          </ul>
+        </aside>
+      </div>
+
+      <section class="glass-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div>
+            <p class="eyebrow" style="margin-bottom:4px;">At a Glance</p>
+            <h2>Solar System Quick Comparison</h2>
+          </div>
+          <a class="btn ghost" href="/planets.html">Filter & Search Catalog</a>
+        </div>
+        <div class="compare-table-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th>Body</th>
+                <th>Category</th>
+                <th>Diameter</th>
+                <th>Gravity</th>
+                <th>Temperature</th>
+              </tr>
+            </thead>
+            <tbody id="compareBody"></tbody>
+          </table>
+        </div>
+      </section>
     </main>
+
+    <footer class="page-footer">
+      <span>Solar Atlas — Relational Planetary Portal</span>
+      <span>Powered by Express & MySQL</span>
+    </footer>
+  </div>
+
+  <script src="/space-visuals.js"></script>
+  <script>
+    const spotlightSlugs = ["sun", "earth", "moon"];
+    const spotlightGrid = document.getElementById("spotlightGrid");
+    const compareBody = document.getElementById("compareBody");
+    const dedicatedPages = new Set(["sun", "earth", "moon"]);
+
+    function getBodyPageUrl(slug) {
+      return dedicatedPages.has(slug)
+        ? `/${slug}.html`
+        : `/planet-detail.html?slug=${encodeURIComponent(slug)}`;
+    }
+
+    (async () => {
+      const res = await fetch("/api/bodies");
+      if (!res.ok) return;
+      const bodies = await res.json();
+      const bySlug = Object.fromEntries(bodies.map((b) => [b.slug, b]));
+
+      const featured = spotlightSlugs.map((s) => bySlug[s]).filter(Boolean);
+      spotlightGrid.innerHTML = featured.map((b) => {
+        const fallback = getSpaceVisualSvg(b.slug, b.name, b.accent_color, 360);
+        return `
+          <a class="body-card" href="${getBodyPageUrl(b.slug)}" style="--accent:${b.accent_color}">
+            <div class="card-media">
+              <img src="${b.image_url || fallback}" alt="${b.name}" onerror="this.onerror=null;this.src='${fallback}'" />
+              <span class="badge">${b.category}</span>
+            </div>
+            <div class="card-body">
+              <div class="card-head">
+                <h2>${b.name}</h2>
+                <span class="gravity">${b.gravity_ms2 || ""}</span>
+              </div>
+              <p class="tagline">${b.tagline}</p>
+              <span class="cta-link">Open ${b.name} Page →</span>
+            </div>
+          </a>
+        `;
+      }).join("");
+
+      compareBody.innerHTML = bodies.map((b) => `
+        <tr>
+          <td><a href="${getBodyPageUrl(b.slug)}" style="color:#38bdf8; text-decoration:none; font-weight:600;">${b.name}</a></td>
+          <td>${b.category}</td>
+          <td>${b.diameter_km || "-"}</td>
+          <td>${b.gravity_ms2 || "-"}</td>
+          <td>${b.surface_temp || "-"}</td>
+        </tr>
+      `).join("");
+    })();
+  </script>
 </body>
 </html>
+
