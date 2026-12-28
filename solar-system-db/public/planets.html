@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Planets - Solar System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">Solar System</div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="sun.html">Sun</a></li>
+            <li><a href="earth.html">Earth &amp; Moon</a></li>
+            <li><a href="planets.html" class="active">All Planets</a></li>
+        </ul>
+    </nav>
+    <main class="page-main">
+        <h1 class="page-title">All Planets</h1>
+        <p>Loaded dynamically from MySQL via <code>/api/planets</code>.</p>
+        <div id="planets-grid" class="grid">Loading...</div>
+    </main>
+    <script>
+        fetch("/api/planets")
+            .then((res) => res.json())
+            .then((planets) => {
+                const grid = document.getElementById("planets-grid");
+                grid.innerHTML = planets.map((p) => `
+                    <a class="card card-link" href="planet-detail.html?planet=${encodeURIComponent(p.slug)}">
+                        <h3>${p.planet_order}. ${p.name}</h3>
+                        <p>${p.tagline}</p>
+                    </a>
+                `).join("");
+            })
+            .catch(() => {
+                document.getElementById("planets-grid").textContent = "Failed to load planets from API.";
+            });
+    </script>
+</body>
+</html>
