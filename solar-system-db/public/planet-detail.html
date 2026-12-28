@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planet Details</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">Solar System</div>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="sun.html">Sun</a></li>
+            <li><a href="earth.html">Earth &amp; Moon</a></li>
+            <li><a href="planets.html" class="active">All Planets</a></li>
+        </ul>
+    </nav>
+    <main class="page-main">
+        <a href="planets.html" class="back-link">&larr; Back to All Planets</a>
+        <h1 id="planet-name" class="page-title">Loading...</h1>
+        <p id="planet-tagline"></p>
+        <div id="specs-grid" class="grid"></div>
+        <div class="card fact-box">
+            <h3>Fun Fact</h3>
+            <p id="planet-fact"></p>
+        </div>
+    </main>
+    <script>
+        const slug = new URLSearchParams(window.location.search).get("planet") || "earth";
+        fetch(`/api/planets/${encodeURIComponent(slug)}`)
+            .then((res) => {
+                if (!res.ok) throw new Error("Not found");
+                return res.json();
+            })
+            .then((p) => {
+                document.title = `${p.name} - Solar System`;
+                document.getElementById("planet-name").textContent = p.name;
+                document.getElementById("planet-tagline").textContent = p.tagline;
+                document.getElementById("planet-fact").textContent = p.fun_fact;
+
+                const items = [
+                    ["Type", p.planet_type],
+                    ["Distance from Sun", p.distance_from_sun],
+                    ["Orbital Period", p.orbital_period],
+                    ["Moons", p.moons],
+                    ["Surface Temp", p.surface_temp],
+                    ["Atmosphere", p.atmosphere]
+                ];
+
+                document.getElementById("specs-grid").innerHTML = items.map(([k, v]) => `
+                    <div class="card"><h3>${k}</h3><p>${v}</p></div>
+                `).join("");
+            })
+            .catch(() => {
+                document.getElementById("planet-name").textContent = "Planet not found";
+            });
+    </script>
+</body>
+</html>
