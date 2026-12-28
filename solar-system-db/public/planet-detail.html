@@ -3,24 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Planet Details — Solar System Portal</title>
+  <title>Planet Details — Solar Atlas</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body class="space-bg">
-  <nav class="topbar">
-    <a href="/index.html" class="brand">Solar Atlas</a>
-    <div class="nav-links">
-      <a href="/index.html">Home</a>
-      <a href="/planets.html" class="active">All Planets</a>
-      <a href="/sun.html">Sun</a>
-      <a href="/earth.html">Earth</a>
-      <a href="/moon.html">Moon</a>
-    </div>
-  </nav>
+  <div class="page-frame">
+    <nav class="topbar">
+      <a href="/index.html" class="brand">Solar Atlas</a>
+      <div class="nav-links">
+        <a href="/index.html">Home</a>
+        <a href="/planets.html" class="active">All Planets</a>
+        <a href="/sun.html">Sun</a>
+        <a href="/earth.html">Earth</a>
+        <a href="/moon.html">Moon</a>
+      </div>
+    </nav>
 
-  <main id="detailRoot" class="container detail-wrap">
-    <p class="muted">Loading details...</p>
-  </main>
+    <main id="detailRoot" class="container detail-wrap">
+      <p class="muted">Loading details...</p>
+    </main>
+
+    <footer class="page-footer">
+      <span>Solar Atlas — Relational Planetary Portal</span>
+      <span>Powered by Express & MySQL</span>
+    </footer>
+  </div>
 
   <script src="/space-visuals.js"></script>
   <script>
@@ -34,7 +41,7 @@
         return;
       }
       const { body: b, prev, next } = await res.json();
-      document.title = `${b.name} — Solar System Portal`;
+      document.title = `${b.name} — Solar Atlas`;
       const facts = parseFacts(b.fun_facts);
       const fallback = getSpaceVisualSvg(b.slug, b.name, b.accent_color, 520);
       const pageLink = (s) => (["sun", "earth", "moon"].includes(s) ? `/${s}.html` : `/planet-detail.html?slug=${s}`);
@@ -77,12 +84,7 @@
       `;
     })();
   </script>
-    <footer class="page-footer">
-    <span>Solar Atlas — Relational Planetary Portal</span>
-    <span>Powered by Express & MySQL</span>
-  </footer>
-</div>
-
 </body>
 </html>
+
 

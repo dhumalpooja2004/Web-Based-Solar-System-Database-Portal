@@ -3,41 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>All Planets & Bodies — Solar System Portal</title>
+  <title>All Planets & Bodies — Solar Atlas</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body class="space-bg">
-  <nav class="topbar">
-    <a href="/index.html" class="brand">Solar Atlas</a>
-    <div class="nav-links">
-      <a href="/index.html">Home</a>
-      <a href="/planets.html" class="active">All Planets</a>
-      <a href="/sun.html">Sun</a>
-      <a href="/earth.html">Earth</a>
-      <a href="/moon.html">Moon</a>
-    </div>
-  </nav>
-
-  <header class="page-hero">
-    <p class="eyebrow">Interactive Catalog</p>
-    <h1>Sun, Planets & Moon</h1>
-    <p class="subtitle">Click any card to open its dedicated detail page.</p>
-    <div class="controls">
-      <input id="searchInput" type="search" placeholder="Search Sun, Earth, Moon, Mars..." />
-      <div id="filterChips" class="chips">
-        <button class="chip active" data-cat="All">All</button>
-        <button class="chip" data-cat="Star">Star</button>
-        <button class="chip" data-cat="Terrestrial">Terrestrial</button>
-        <button class="chip" data-cat="Gas Giant">Gas Giant</button>
-        <button class="chip" data-cat="Ice Giant">Ice Giant</button>
-        <button class="chip" data-cat="Natural Satellite">Moon</button>
+  <div class="page-frame">
+    <nav class="topbar">
+      <a href="/index.html" class="brand">Solar Atlas</a>
+      <div class="nav-links">
+        <a href="/index.html">Home</a>
+        <a href="/planets.html" class="active">All Planets</a>
+        <a href="/sun.html">Sun</a>
+        <a href="/earth.html">Earth</a>
+        <a href="/moon.html">Moon</a>
       </div>
-    </div>
-  </header>
+    </nav>
 
-  <main class="container">
-    <div id="cardsGrid" class="cards-grid"></div>
-  </main>
+    <header class="page-hero">
+      <p class="eyebrow">Interactive Catalog</p>
+      <h1>Sun, Planets & Moon</h1>
+      <p class="subtitle">Click any card to open its dedicated detail page.</p>
+      <div class="controls">
+        <input id="searchInput" type="search" placeholder="Search Sun, Earth, Moon, Mars..." />
+        <div id="filterChips" class="chips">
+          <button class="chip active" data-cat="All">All</button>
+          <button class="chip" data-cat="Star">Star</button>
+          <button class="chip" data-cat="Terrestrial">Terrestrial</button>
+          <button class="chip" data-cat="Gas Giant">Gas Giant</button>
+          <button class="chip" data-cat="Ice Giant">Ice Giant</button>
+          <button class="chip" data-cat="Natural Satellite">Moon</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="cardsGrid" class="cards-grid"></div>
+    </main>
+
+    <footer class="page-footer">
+      <span>Solar Atlas — Relational Planetary Portal</span>
+      <span>Powered by Express & MySQL</span>
+    </footer>
+  </div>
 
   <script src="/space-visuals.js"></script>
   <script>
@@ -100,11 +107,6 @@
     searchInput.addEventListener("input", () => loadBodies());
     loadBodies();
   </script>
-    <footer class="page-footer">
-    <span>Solar Atlas — Relational Planetary Portal</span>
-    <span>Powered by Express & MySQL</span>
-  </footer>
-</div>
-
 </body>
 </html>
+

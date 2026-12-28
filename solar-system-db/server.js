@@ -7,7 +7,6 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 
 app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const pool = mysql.createPool({
@@ -21,107 +20,58 @@ const pool = mysql.createPool({
   queueLimit: 0
 });
 
-// routes_v2.js साठी pool उपलब्ध करून द्या
-app.set("dbPool", pool);
-
-// Startup वर MySQL कनेक्शन तपासा (ECONNREFUSED मुळे crash होऊ नये म्हणून)
-pool
-  .getConnection()
-  .then((conn) => {
-    console.log("MySQL connected successfully");
-    conn.release();
-  })
-  .catch((err) => {
-    console.error("MySQL startup check failed:", err.code || err.message);
-  });
-
-// Health check
-app.get("/api/health", async (req, res) => {
-  try {
-    await pool.query("SELECT 1");
-    res.json({ status: "ok", db: "connected" });
-  } catch (err) {
-    res.status(503).json({ status: "degraded", db: "disconnected", error: err.code || err.message });
-  }
-});
-
-// सर्व celestial bodies ची यादी (search + category filter + sort + pagination सह)
+// 1. All Bodies API (with Search & Category filter for planets.html)
 app.get("/api/bodies", async (req, res) => {
   try {
-    const { search = "", category = "", sort = "body_order", page = "1", limit = "50" } = req.query;
-    const allowedSort = new Map([
-      ["body_order", "body_order ASC, id ASC"],
-      ["name", "name ASC"],
-      ["diameter_km", "diameter_km ASC"],
-      ["gravity_ms2", "gravity_ms2 ASC"],
-      ["moons_count", "moons_count DESC"]
-    ]);
-    const orderBy = allowedSort.get(String(sort)) || "body_order ASC, id ASC";
-
-    const where = [];
+    const { category, search } = req.query;
+    const conditions = [];
     const params = [];
 
-    if (String(search).trim()) {
-      where.push("(name LIKE ? OR slug LIKE ? OR tagline LIKE ?)");
-      const like = `%${String(search).trim()}%`;
-      params.push(like, like, like);
+    if (category && category !== "All") {
+      conditions.push("category = ?");
+      params.push(category);
     }
 
-    if (String(category).trim() && String(category).toLowerCase() !== "all") {
-      where.push("category = ?");
-      params.push(String(category).trim());
+    if (search && search.trim()) {
+      conditions.push("(name LIKE ? OR slug LIKE ? OR tagline LIKE ?)");
+      const q = `%${search.trim()}%`;
+      params.push(q, q, q);
     }
 
-    const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100);
-    const safePage = Math.max(parseInt(page, 10) || 1, 1);
-    const offset = (safePage - 1) * safeLimit;
-
-    const sql = `
-      SELECT *
-      FROM celestial_bodies
-      ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-      ORDER BY ${orderBy}
-      LIMIT ? OFFSET ?
-    `;
-    params.push(safeLimit, offset);
-
-    const [rows] = await pool.query(sql, params);
+    const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+    const [rows] = await pool.query(
+      `SELECT * FROM celestial_bodies ${whereClause} ORDER BY body_order ASC, id ASC`,
+      params
+    );
     res.json(rows);
   } catch (err) {
-    console.error("GET /api/bodies error:", err);
-    res.status(503).json({ error: "Database unavailable", detail: err.code || err.message });
+    res.status(500).json({ error: err.message });
   }
 });
 
-// एका body ची मूलभूत माहिती
+// 2. Single Body API (returns { body, prev, next } for sun/earth/moon/planet-detail.html)
 app.get("/api/bodies/:slug", async (req, res) => {
   try {
-    const [rows] = await pool.query("SELECT * FROM celestial_bodies WHERE slug = ?", [req.params.slug]);
-    if (!rows.length) {
-      return res.status(404).json({ error: "Celestial body not found" });
+    const slug = req.params.slug.toLowerCase();
+    const [allRows] = await pool.query(
+      "SELECT * FROM celestial_bodies ORDER BY body_order ASC, id ASC"
+    );
+
+    const index = allRows.findIndex((r) => (r.slug || "").toLowerCase() === slug);
+    if (index === -1) {
+      return res.status(404).json({ error: "Not found" });
     }
-    res.json(rows[0]);
+
+    const body = allRows[index];
+    const prev = index > 0 ? allRows[index - 1] : null;
+    const next = index < allRows.length - 1 ? allRows[index + 1] : null;
+
+    res.json({ body, prev, next });
   } catch (err) {
-    console.error("GET /api/bodies/:slug error:", err);
-    res.status(503).json({ error: "Database unavailable", detail: err.code || err.message });
+    res.status(500).json({ error: err.message });
   }
-});
-
-// v2 routes: /api/export, /api/bodies/:slug/full, /api/admin/bodies
-app.use(require("./routes_v2"));
-
-// Centralized 404 for unknown /api routes
-app.use("/api", (req, res) => {
-  res.status(404).json({ error: "API route not found" });
-});
-
-// Fallback to index.html for multi-page/direct visits if needed
-app.use((err, req, res, next) => {
-  console.error("Unhandled Express error:", err);
-  res.status(500).json({ error: "Internal server error" });
 });
 
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
-

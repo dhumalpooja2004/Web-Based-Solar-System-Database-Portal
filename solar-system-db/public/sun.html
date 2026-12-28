@@ -3,24 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sun — Solar System Portal</title>
+  <title>Sun — Solar Atlas</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body class="space-bg">
-  <nav class="topbar">
-    <a href="/index.html" class="brand">Solar Atlas</a>
-    <div class="nav-links">
-      <a href="/index.html">Home</a>
-      <a href="/planets.html">All Planets</a>
-      <a href="/sun.html" class="active">Sun</a>
-      <a href="/earth.html">Earth</a>
-      <a href="/moon.html">Moon</a>
-    </div>
-  </nav>
+  <div class="page-frame">
+    <nav class="topbar">
+      <a href="/index.html" class="brand">Solar Atlas</a>
+      <div class="nav-links">
+        <a href="/index.html">Home</a>
+        <a href="/planets.html">All Planets</a>
+        <a href="/sun.html" class="active">Sun</a>
+        <a href="/earth.html">Earth</a>
+        <a href="/moon.html">Moon</a>
+      </div>
+    </nav>
 
-  <main id="sunRoot" class="container detail-wrap">
-    <p class="muted">Loading Sun details...</p>
-  </main>
+    <main id="sunRoot" class="container detail-wrap">
+      <p class="muted">Loading Sun details...</p>
+    </main>
+
+    <footer class="page-footer">
+      <span>Solar Atlas — Relational Planetary Portal</span>
+      <span>Powered by Express & MySQL</span>
+    </footer>
+  </div>
 
   <script src="/space-visuals.js"></script>
   <script>
@@ -75,12 +82,8 @@
       `;
     })();
   </script>
-    <footer class="page-footer">
-    <span>Solar Atlas — Relational Planetary Portal</span>
-    <span>Powered by Express & MySQL</span>
-  </footer>
-</div>
-
 </body>
 </html>
+
+
 
