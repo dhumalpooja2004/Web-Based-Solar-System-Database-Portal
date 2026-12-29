@@ -43,6 +43,7 @@
     }
 
     .orbit-stage-wrap {
+      --speed-scale: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -119,7 +120,7 @@
       left: 50%;
       border-radius: 50%;
       transform: translate(-50%, -50%);
-      animation: spinOrbit var(--speed, 20s) linear infinite;
+      animation: spinOrbit calc(var(--speed, 20s) / var(--speed-scale, 1)) linear infinite;
       pointer-events: none;
     }
 
@@ -176,7 +177,6 @@
       pointer-events: none;
     }
 
-    /* Moon orbiting Earth (fixed centering: no margin offset) */
     .moon-spinner {
       position: absolute;
       top: 50%;
@@ -185,7 +185,7 @@
       height: 6.8em;
       border: 1px dashed rgba(226, 232, 240, 0.55);
       border-radius: 50%;
-      animation: spinOrbit 3.4s linear infinite;
+      animation: spinOrbit calc(3.4s / var(--speed-scale, 1)) linear infinite;
       pointer-events: none;
     }
 
@@ -217,6 +217,27 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .speed-btn.active {
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    .hover-info-bar {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
     }
 
     .spotlight-layout {
@@ -320,6 +341,16 @@
     .compare-table tr:hover td {
       background: rgba(255, 255, 255, 0.03);
     }
+
+    .table-search {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      color: #e2e8f0;
+      font-size: 0.88rem;
+      min-width: 210px;
+    }
   </style>
 </head>
 <body class="space-bg">
@@ -359,15 +390,19 @@
           <div class="orbit-controls-row">
             <button id="togglePauseBtn" type="button" class="btn ghost">Pause Orbits</button>
             <button id="toggleLabelsBtn" type="button" class="btn ghost">Toggle Labels</button>
-            <a class="btn ghost" href="/sun.html">Sun</a>
-            <a class="btn ghost" href="/earth.html">Earth</a>
-            <a class="btn ghost" href="/moon.html">Moon</a>
+            <button type="button" class="btn ghost speed-btn" data-speed="0.5">0.5x</button>
+            <button type="button" class="btn ghost speed-btn active" data-speed="1">1x</button>
+            <button type="button" class="btn ghost speed-btn" data-speed="2">2x</button>
           </div>
         </div>
 
         <div id="orbitStageWrap" class="orbit-stage-wrap">
           <div id="solarSystem" class="solar-system" aria-label="Animated Solar System Orbits">
-            <a href="/sun.html" class="orbit-sun" title="Sun" data-label="Sun"></a>
+            <a href="/sun.html" class="orbit-sun" title="Sun" data-label="Sun" data-category="Star"></a>
+          </div>
+          <div id="hoverInfoBar" class="hover-info-bar">
+            <span><strong>Selected:</strong> <span id="hoverName">Sun</span> (<span id="hoverCategory">Star</span>)</span>
+            <a id="hoverLink" href="/sun.html" style="color:#38bdf8; text-decoration:none; font-weight:600;">Open Page →</a>
           </div>
           <p class="orbit-caption">
             Counter-clockwise direction matches real orbits (distances & sizes are scaled for visibility) • Hover or click Pause
@@ -421,7 +456,10 @@
             <p class="eyebrow" style="margin-bottom:4px;">At a Glance</p>
             <h2>Solar System Quick Comparison</h2>
           </div>
-          <a class="btn ghost" href="/planets.html">Filter & Search Catalog</a>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input id="tableSearch" class="table-search" type="search" placeholder="Search body or category..." />
+            <a class="btn ghost" href="/planets.html">Filter & Search Catalog</a>
+          </div>
         </div>
         <div class="compare-table-wrap">
           <table class="compare-table">
@@ -451,7 +489,9 @@
     const spotlightSlugs = ["sun", "earth", "moon"];
     const spotlightGrid = document.getElementById("spotlightGrid");
     const compareBody = document.getElementById("compareBody");
+    const tableSearch = document.getElementById("tableSearch");
     const dedicatedPages = new Set(["sun", "earth", "moon"]);
+    let allBodies = [];
 
     function getBodyPageUrl(slug) {
       return dedicatedPages.has(slug)
@@ -460,15 +500,29 @@
     }
 
     const orbitBodies = [
-      { slug: "mercury", name: "Mercury", orbit: 14, speed: "8s",  size: "1.4em", bg: "radial-gradient(circle at 35% 35%, #e2e8f0, #64748b)", glow: "rgba(148,163,184,0.5)" },
-      { slug: "venus",   name: "Venus",   orbit: 21, speed: "13s", size: "2.0em", bg: "radial-gradient(circle at 35% 35%, #fef08a, #d97706)", glow: "rgba(251,191,36,0.5)" },
-      { slug: "earth",   name: "Earth",   orbit: 29, speed: "20s", size: "2.2em", bg: "radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7)", glow: "rgba(56,189,248,0.7)", hasMoon: true },
-      { slug: "mars",    name: "Mars",    orbit: 37, speed: "28s", size: "1.8em", bg: "radial-gradient(circle at 35% 35%, #fca5a5, #dc2626)", glow: "rgba(248,113,113,0.6)" },
-      { slug: "jupiter", name: "Jupiter", orbit: 48, speed: "44s", size: "4.5em", bg: "radial-gradient(circle at 35% 35%, #fde68a, #c2410c)", glow: "rgba(251,146,60,0.6)" },
-      { slug: "saturn",  name: "Saturn",  orbit: 60, speed: "60s", size: "3.7em", bg: "radial-gradient(circle at 35% 35%, #fef3c7, #ca8a04)", glow: "rgba(250,204,21,0.55)", hasRing: true },
-      { slug: "uranus",  name: "Uranus",  orbit: 70, speed: "78s", size: "2.7em", bg: "radial-gradient(circle at 35% 35%, #a5f3fc, #0891b2)", glow: "rgba(34,211,238,0.55)" },
-      { slug: "neptune", name: "Neptune", orbit: 80, speed: "96s", size: "2.6em", bg: "radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8)", glow: "rgba(59,130,246,0.6)" }
+      { slug: "mercury", name: "Mercury", category: "Terrestrial", orbit: 14, speed: "8s",  size: "1.4em", bg: "radial-gradient(circle at 35% 35%, #e2e8f0, #64748b)", glow: "rgba(148,163,184,0.5)" },
+      { slug: "venus",   name: "Venus",   category: "Terrestrial", orbit: 21, speed: "13s", size: "2.0em", bg: "radial-gradient(circle at 35% 35%, #fef08a, #d97706)", glow: "rgba(251,191,36,0.5)" },
+      { slug: "earth",   name: "Earth",   category: "Terrestrial", orbit: 29, speed: "20s", size: "2.2em", bg: "radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7)", glow: "rgba(56,189,248,0.7)", hasMoon: true },
+      { slug: "mars",    name: "Mars",    category: "Terrestrial", orbit: 37, speed: "28s", size: "1.8em", bg: "radial-gradient(circle at 35% 35%, #fca5a5, #dc2626)", glow: "rgba(248,113,113,0.6)" },
+      { slug: "jupiter", name: "Jupiter", category: "Gas Giant",   orbit: 48, speed: "44s", size: "4.5em", bg: "radial-gradient(circle at 35% 35%, #fde68a, #c2410c)", glow: "rgba(251,146,60,0.6)" },
+      { slug: "saturn",  name: "Saturn",  category: "Gas Giant",   orbit: 60, speed: "60s", size: "3.7em", bg: "radial-gradient(circle at 35% 35%, #fef3c7, #ca8a04)", glow: "rgba(250,204,21,0.55)", hasRing: true },
+      { slug: "uranus",  name: "Uranus",  category: "Ice Giant",   orbit: 70, speed: "78s", size: "2.7em", bg: "radial-gradient(circle at 35% 35%, #a5f3fc, #0891b2)", glow: "rgba(34,211,238,0.55)" },
+      { slug: "neptune", name: "Neptune", category: "Ice Giant",   orbit: 80, speed: "96s", size: "2.6em", bg: "radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8)", glow: "rgba(59,130,246,0.6)" }
     ];
+
+    const hoverName = document.getElementById("hoverName");
+    const hoverCategory = document.getElementById("hoverCategory");
+    const hoverLink = document.getElementById("hoverLink");
+
+    function setHoverInfo(name, category, href) {
+      hoverName.textContent = name;
+      hoverCategory.textContent = category;
+      hoverLink.href = href;
+      hoverLink.textContent = `Open ${name} →`;
+    }
+
+    const sunEl = document.querySelector(".orbit-sun");
+    sunEl.addEventListener("mouseenter", () => setHoverInfo("Sun", "Star", "/sun.html"));
 
     const solarSystemEl = document.getElementById("solarSystem");
     orbitBodies.forEach((p, idx) => {
@@ -493,6 +547,7 @@
       link.style.setProperty("--size", p.size);
       link.style.setProperty("--planet-bg", p.bg);
       link.style.setProperty("--glow", p.glow);
+      link.addEventListener("mouseenter", () => setHoverInfo(p.name, p.category, link.href));
 
       if (p.hasMoon) {
         const moonSpinner = document.createElement("div");
@@ -502,6 +557,10 @@
         moon.href = "/moon.html";
         moon.title = "Moon";
         moon.dataset.label = "Moon";
+        moon.addEventListener("mouseenter", (e) => {
+          e.stopPropagation();
+          setHoverInfo("Moon", "Natural Satellite", "/moon.html");
+        });
         moonSpinner.appendChild(moon);
         link.appendChild(moonSpinner);
       }
@@ -524,10 +583,41 @@
       toggleLabelsBtn.textContent = hidden ? "Show Labels" : "Toggle Labels";
     });
 
+    document.querySelectorAll(".speed-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".speed-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        orbitStageWrap.style.setProperty("--speed-scale", btn.dataset.speed);
+      });
+    });
+
+    function renderCompareRows(query = "") {
+      const q = query.trim().toLowerCase();
+      const filtered = q
+        ? allBodies.filter((b) =>
+            (b.name || "").toLowerCase().includes(q) ||
+            (b.category || "").toLowerCase().includes(q)
+          )
+        : allBodies;
+
+      compareBody.innerHTML = filtered.map((b) => `
+        <tr>
+          <td><a href="${getBodyPageUrl(b.slug)}" style="color:#38bdf8; text-decoration:none; font-weight:600;">${b.name}</a></td>
+          <td>${b.category}</td>
+          <td>${b.diameter_km || "-"}</td>
+          <td>${b.gravity_ms2 || "-"}</td>
+          <td>${b.surface_temp || "-"}</td>
+        </tr>
+      `).join("");
+    }
+
+    tableSearch.addEventListener("input", () => renderCompareRows(tableSearch.value));
+
     (async () => {
       const res = await fetch("/api/bodies");
       if (!res.ok) return;
       const bodies = await res.json();
+      allBodies = bodies;
       const bySlug = Object.fromEntries(bodies.map((b) => [b.slug, b]));
 
       const featured = spotlightSlugs.map((s) => bySlug[s]).filter(Boolean);
@@ -551,15 +641,7 @@
         `;
       }).join("");
 
-      compareBody.innerHTML = bodies.map((b) => `
-        <tr>
-          <td><a href="${getBodyPageUrl(b.slug)}" style="color:#38bdf8; text-decoration:none; font-weight:600;">${b.name}</a></td>
-          <td>${b.category}</td>
-          <td>${b.diameter_km || "-"}</td>
-          <td>${b.gravity_ms2 || "-"}</td>
-          <td>${b.surface_temp || "-"}</td>
-        </tr>
-      `).join("");
+      renderCompareRows();
     })();
   </script>
 </body>
