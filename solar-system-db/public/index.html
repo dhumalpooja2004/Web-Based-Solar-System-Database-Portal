@@ -360,6 +360,7 @@
       <div class="nav-links">
         <a href="/index.html" class="active">Home</a>
         <a href="/planets.html">All Planets</a>
+        <a href="/missions.html">Missions</a>
         <a href="/sun.html">Sun</a>
         <a href="/earth.html">Earth</a>
         <a href="/moon.html">Moon</a>
@@ -370,10 +371,11 @@
       <p class="eyebrow">Interactive Astronomy Portal</p>
       <h1>Explore the Solar System</h1>
       <p class="subtitle">
-        Live CSS orbit animation on the home page plus dedicated pages for the Sun, Earth, Moon, and every planet.
+        Live CSS orbit animation on the home page, space missions archive, plus dedicated pages for the Sun, Earth, Moon, and every planet.
       </p>
       <div class="chips" style="margin-bottom: 18px;">
         <a class="btn" href="/planets.html">Browse All Bodies</a>
+        <a class="btn ghost" href="/missions.html">Space Missions</a>
         <a class="btn ghost" href="/sun.html">Visit Sun</a>
         <a class="btn ghost" href="/earth.html">Visit Earth</a>
         <a class="btn ghost" href="/moon.html">Visit Moon</a>
@@ -420,7 +422,7 @@
           <p class="eyebrow" style="margin-bottom:0;">Project Blueprint</p>
           <h2>About Solar Atlas</h2>
           <p class="tagline">
-            A full-stack astronomy portal combining live relational planetary records with tailored visual storytelling.
+            A full-stack astronomy portal combining live relational planetary records, space mission archives, and tailored visual storytelling.
           </p>
 
           <div class="about-metrics">
@@ -437,14 +439,14 @@
               <strong>Sun, Earth, Moon</strong>
             </div>
             <div class="about-metric">
-              <small>Resilience</small>
-              <strong>SVG Fallback</strong>
+              <small>Mission Archive</small>
+              <strong>/missions.html</strong>
             </div>
           </div>
 
           <ul class="about-notes">
             <li>Ordered <code>body_order</code> pagination powers seamless Previous and Next planet hops.</li>
-            <li>Search and category filters query <code>/api/bodies</code> directly for instant catalog updates.</li>
+            <li>Search and category filters query <code>/api/bodies</code> and <code>/api/missions</code> directly.</li>
             <li>Procedural vector artwork keeps every card crisp even when offline image files are absent.</li>
           </ul>
         </aside>
@@ -459,6 +461,7 @@
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <input id="tableSearch" class="table-search" type="search" placeholder="Search body or category..." />
             <a class="btn ghost" href="/planets.html">Filter & Search Catalog</a>
+            <a class="btn ghost" href="/missions.html">View Missions</a>
           </div>
         </div>
         <div class="compare-table-wrap">

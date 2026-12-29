@@ -72,6 +72,41 @@ app.get("/api/bodies/:slug", async (req, res) => {
   }
 });
 
+// 3. Space Missions & Satellites API (with search, target body & country filters)
+app.get("/api/missions", async (req, res) => {
+  try {
+    const { body, country, q } = req.query;
+    const conditions = [];
+    const params = [];
+
+    if (body && body !== "all") {
+      conditions.push("target_body_slug = ?");
+      params.push(body);
+    }
+
+    if (country && country !== "all") {
+      conditions.push("country = ?");
+      params.push(country);
+    }
+
+    if (q && q.trim()) {
+      conditions.push("(mission_name LIKE ? OR agency LIKE ? OR notes LIKE ?)");
+      const like = `%${q.trim()}%`;
+      params.push(like, like, like);
+    }
+
+    const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+    const [rows] = await pool.query(
+      `SELECT * FROM space_missions ${whereClause} ORDER BY launch_date DESC, id DESC`,
+      params
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error("Error fetching missions:", err);
+    res.status(500).json({ error: "Failed to load missions" });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });

@@ -100,3 +100,52 @@ INSERT INTO celestial_bodies (
  '80% Hydrogen, 19% Helium, 1.5% Methane',
  'The farthest major planet from the Sun, Neptune experiences the fastest recorded planetary winds and radiates more heat than it receives.',
  JSON_ARRAY('Winds can exceed 2,000 km/h.', 'Triton orbits backwards and is likely a captured KBO.'));
+
+-- ==========================================
+-- Space Missions & Satellites Module
+-- ==========================================
+DROP TABLE IF EXISTS space_missions;
+
+CREATE TABLE space_missions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  mission_name VARCHAR(120) NOT NULL,
+  agency VARCHAR(80) NOT NULL,
+  country VARCHAR(80) NOT NULL,
+  target_body_slug VARCHAR(50) NOT NULL,
+  launch_date DATE,
+  duration VARCHAR(80),
+  mission_type VARCHAR(60),
+  crew_members VARCHAR(255) DEFAULT 'Uncrewed',
+  collaborators VARCHAR(255) DEFAULT 'None',
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_mission_target_body
+    FOREIGN KEY (target_body_slug) REFERENCES celestial_bodies(slug)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+INSERT INTO space_missions (
+  mission_name, agency, country, target_body_slug, launch_date,
+  duration, mission_type, crew_members, collaborators, notes
+) VALUES
+('Chandrayaan-3', 'ISRO', 'India', 'moon', '2023-07-14',
+ '14 Earth days (surface)', 'Lander & Rover', 'Uncrewed',
+ 'ESA/NASA deep space tracking support',
+ 'Launched via LVM3-M4; Vikram lander and Pragyan rover touched down near the lunar south pole.'),
+
+('Apollo 11', 'NASA', 'USA', 'moon', '1969-07-16',
+ '8 days, 3 hrs', 'Crewed Landing', 'Neil Armstrong, Buzz Aldrin, Michael Collins',
+ 'NASA contractors & global tracking network',
+ 'First crewed lunar landing in the Sea of Tranquility via Saturn V.'),
+
+('Mangalyaan (MOM)', 'ISRO', 'India', 'mars', '2013-11-05',
+ '~8 years in orbit', 'Orbiter', 'Uncrewed', 'None (Indigenous)',
+ 'Launched via PSLV-C25; entered Mars orbit on first attempt.'),
+
+('Aditya-L1', 'ISRO', 'India', 'sun', '2023-09-02',
+ '5+ years (planned)', 'Solar Observatory', 'Uncrewed', 'None (Indigenous)',
+ 'Placed in a halo orbit around the Sun-Earth L1 Lagrange point.'),
+
+('Perseverance', 'NASA', 'USA', 'mars', '2020-07-30',
+ 'Ongoing', 'Rover', 'Uncrewed', 'ESA/international payload teams',
+ 'Landed in Jezero Crater with the Ingenuity Mars helicopter.');

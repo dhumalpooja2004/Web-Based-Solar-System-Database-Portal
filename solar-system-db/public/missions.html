@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solar Atlas - Space Missions</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .page-frame {
+      min-height: 100vh;
+      margin: 14px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 26px;
+      box-shadow:
+        inset 0 0 0 1px rgba(148, 163, 184, 0.14),
+        0 0 40px rgba(2, 6, 23, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: clip;
+    }
+
+    .page-frame .topbar {
+      border-radius: 26px 26px 0 0;
+    }
+
+    .page-footer {
+      margin-top: auto;
+      padding: 18px 6%;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.88rem;
+      background: rgba(5, 8, 17, 0.6);
+    }
+
+    .page-frame .container {
+      width: min(1380px, 95vw);
+      margin-inline: auto;
+    }
+
+    .filters-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+
+    .filters-bar input,
+    .filters-bar select {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+      font-size: 0.92rem;
+      min-width: 190px;
+    }
+
+    .filters-bar input {
+      flex: 1 1 240px;
+    }
+
+    .missions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .mission-card {
+      padding: 18px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mission-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .mission-head h2 {
+      font-size: 1.15rem;
+      margin: 0;
+    }
+
+    .mission-badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .mission-rows {
+      display: grid;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+    }
+
+    .mission-rows span strong {
+      color: #f8fafc;
+    }
+  </style>
+</head>
+<body class="space-bg">
+  <div class="page-frame">
+    <nav class="topbar">
+      <a href="/index.html" class="brand">Solar Atlas</a>
+      <div class="nav-links">
+        <a href="/index.html">Home</a>
+        <a href="/planets.html">All Planets</a>
+        <a href="/missions.html" class="active">Missions</a>
+        <a href="/sun.html">Sun</a>
+        <a href="/earth.html">Earth</a>
+        <a href="/moon.html">Moon</a>
+      </div>
+    </nav>
+
+    <header class="page-hero">
+      <p class="eyebrow">Spaceflight Archive</p>
+      <h1>Space Missions & Satellites</h1>
+      <p class="subtitle">
+        Explore launch agencies, countries, target worlds, mission duration, crew, collaborators, and landing or orbit notes.
+      </p>
+    </header>
+
+    <main class="container">
+      <section class="glass-panel">
+        <div class="filters-bar">
+          <input id="searchInput" type="search" placeholder="Search mission, agency, or notes..." />
+          <select id="bodyFilter" aria-label="Target Body">
+            <option value="all">All Targets</option>
+            <option value="sun">Sun</option>
+            <option value="moon">Moon</option>
+            <option value="mars">Mars</option>
+            <option value="earth">Earth</option>
+            <option value="jupiter">Jupiter</option>
+            <option value="saturn">Saturn</option>
+          </select>
+          <select id="countryFilter" aria-label="Country">
+            <option value="all">All Countries</option>
+            <option value="India">India</option>
+            <option value="USA">USA</option>
+            <option value="ESA">ESA</option>
+            <option value="Japan">Japan</option>
+          </select>
+          <button id="resetBtn" type="button" class="btn ghost">Reset</button>
+        </div>
+
+        <div id="missionsGrid" class="missions-grid">
+          <p class="muted">Loading missions...</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <span>Solar Atlas — Space Missions Archive</span>
+      <span>Powered by Express & MySQL</span>
+    </footer>
+  </div>
+<script>
+  const grid = document.getElementById("missionsGrid");
+  const searchInput = document.getElementById("searchInput");
+  const bodyFilter = document.getElementById("bodyFilter");
+  const countryFilter = document.getElementById("countryFilter");
+  const resetBtn = document.getElementById("resetBtn");
+
+  function clean(v) {
+    return String(v == null ? "" : v).replace(/</g, "<").replace(/>/g, ">");
+  }
+
+  async function loadMissions() {
+    const qs = new URLSearchParams({
+      q: searchInput.value.trim(),
+      body: bodyFilter.value,
+      country: countryFilter.value
+    });
+    grid.innerHTML = "<p class='muted'>Loading missions...</p>";
+    try {
+      const res = await fetch("/api/missions?" + qs.toString());
+      const rows = await res.json();
+      if (!rows.length) {
+        grid.innerHTML = "<p class='muted'>No matching missions found.</p>";
+        return;
+      }
+      grid.innerHTML = rows.map(function (m) {
+        return "<article class='mission-card'>" +
+          "<div class='mission-head'><h2>" + clean(m.mission_name) + "</h2>" +
+          "<span class='mission-badge'>" + clean(m.target_body_slug) + "</span></div>" +
+          "<div class='mission-rows'>" +
+          "<span><strong>Agency:</strong> " + clean(m.agency) + " (" + clean(m.country) + ")</span>" +
+          "<span><strong>Type:</strong> " + clean(m.mission_type) + "</span>" +
+          "<span><strong>Launch:</strong> " + clean(String(m.launch_date || "").slice(0, 10)) + "</span>" +
+          "<span><strong>Duration:</strong> " + clean(m.duration) + "</span>" +
+          "<span><strong>Crew:</strong> " + clean(m.crew_members || "Uncrewed") + "</span>" +
+          "<span><strong>Made / Support:</strong> " + clean(m.collaborators) + "</span>" +
+          "<span><strong>Notes:</strong> " + clean(m.notes) + "</span>" +
+          "</div></article>";
+      }).join("");
+    } catch (e) {
+      grid.innerHTML = "<p class='muted'>API error: check console/server.</p>";
+    }
+  }
+
+  searchInput.addEventListener("input", loadMissions);
+  bodyFilter.addEventListener("change", loadMissions);
+  countryFilter.addEventListener("change", loadMissions);
+  resetBtn.addEventListener("click", function () {
+    searchInput.value = "";
+    bodyFilter.value = "all";
+    countryFilter.value = "all";
+    loadMissions();
+  });
+  loadMissions();
+</script>
+</body>
+</html>
+
