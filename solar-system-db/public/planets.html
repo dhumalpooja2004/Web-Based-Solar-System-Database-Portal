@@ -3,8 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>All Planets & Bodies — Solar Atlas</title>
+  <title>All Bodies - Solar Atlas</title>
   <link rel="stylesheet" href="/style.css" />
+  <style>
+    .beyond-tab.active {
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+  </style>
 </head>
 <body class="space-bg">
   <div class="page-frame">
@@ -20,92 +26,114 @@
     </nav>
 
     <header class="page-hero">
-      <p class="eyebrow">Interactive Catalog</p>
-      <h1>Sun, Planets & Moon</h1>
-      <p class="subtitle">Click any card to open its dedicated detail page.</p>
-      <div class="controls">
-        <input id="searchInput" type="search" placeholder="Search Sun, Earth, Moon, Mars..." />
-        <div id="filterChips" class="chips">
-          <button class="chip active" data-cat="All">All</button>
-          <button class="chip" data-cat="Star">Star</button>
-          <button class="chip" data-cat="Terrestrial">Terrestrial</button>
-          <button class="chip" data-cat="Gas Giant">Gas Giant</button>
-          <button class="chip" data-cat="Ice Giant">Ice Giant</button>
-          <button class="chip" data-cat="Natural Satellite">Moon</button>
-        </div>
-      </div>
+      <p class="eyebrow">Relational Catalog</p>
+      <h1>All Solar System Bodies</h1>
+      <p class="subtitle">
+        Search and filter bodies stored in MySQL, plus explore objects beyond the 8 main planets.
+      </p>
     </header>
 
     <main class="container">
-      <div id="cardsGrid" class="cards-grid"></div>
+      <section class="glass-panel" style="margin-bottom: 20px;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search by name, tagline, or category..."
+            style="flex:1; min-width:220px; padding:10px 14px; border-radius:12px; border:1px solid var(--border); background:rgba(15,23,42,0.85); color:#e2e8f0;"
+          />
+          <div id="categoryChips" class="chips" style="margin:0;">
+            <button type="button" class="btn ghost cat-btn active" data-cat="">All</button>
+            <button type="button" class="btn ghost cat-btn" data-cat="Star">Star</button>
+            <button type="button" class="btn ghost cat-btn" data-cat="Terrestrial">Terrestrial</button>
+            <button type="button" class="btn ghost cat-btn" data-cat="Gas Giant">Gas Giant</button>
+            <button type="button" class="btn ghost cat-btn" data-cat="Ice Giant">Ice Giant</button>
+            <button type="button" class="btn ghost cat-btn" data-cat="Moon">Moon</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-panel">
+        <div id="catalogGrid" class="cards-grid">
+          <p class="muted">Loading bodies...</p>
+        </div>
+      </section>
+
+      <section id="beyondPlanetsSection" class="glass-panel" style="margin-top: 24px;"></section>
     </main>
 
     <footer class="page-footer">
-      <span>Solar Atlas — Relational Planetary Portal</span>
+      <span>Solar Atlas - Relational Planetary Portal</span>
       <span>Powered by Express & MySQL</span>
     </footer>
   </div>
 
   <script src="/space-visuals.js"></script>
+  <script src="/beyond-planets.js"></script>
   <script>
-    const grid = document.getElementById("cardsGrid");
+    const catalogGrid = document.getElementById("catalogGrid");
     const searchInput = document.getElementById("searchInput");
-    let activeCategory = "All";
+    const catButtons = document.querySelectorAll(".cat-btn");
     const dedicatedPages = new Set(["sun", "earth", "moon"]);
+    let activeCategory = "";
+
+    function getBodyPageUrl(slug) {
+      return dedicatedPages.has(slug)
+        ? `/${slug}.html`
+        : `/planet-detail.html?slug=${encodeURIComponent(slug)}`;
+    }
 
     async function loadBodies() {
-      grid.innerHTML = `<p class="muted">Loading celestial bodies...</p>`;
       const params = new URLSearchParams();
-      if (activeCategory !== "All") params.set("category", activeCategory);
-      if (searchInput.value.trim()) params.set("search", searchInput.value.trim());
+      if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
+      if (activeCategory) params.set("category", activeCategory);
 
       const res = await fetch(`/api/bodies?${params.toString()}`);
-      const data = await res.json();
-
-      if (!data.length) {
-        grid.innerHTML = `<p class="muted">No matching celestial body found.</p>`;
+      if (!res.ok) {
+        catalogGrid.innerHTML = `<p class="muted">Could not load bodies from API.</p>`;
         return;
       }
 
-      grid.innerHTML = data.map((b) => {
-        const fallback = getSpaceVisualSvg(b.slug, b.name, b.accent_color, 360);
-        const href = dedicatedPages.has(b.slug)
-          ? `/${b.slug}.html`
-          : `/planet-detail.html?slug=${encodeURIComponent(b.slug)}`;
-        return `
-          <a class="body-card" href="${href}" style="--accent:${b.accent_color}">
-            <div class="card-media">
-              <img src="${b.image_url || fallback}" alt="${b.name}" onerror="this.onerror=null;this.src='${fallback}'" />
-              <span class="badge">${b.category}</span>
-            </div>
-            <div class="card-body">
-              <div class="card-head">
-                <h2>${b.name}</h2>
-                <span class="gravity">${b.gravity_ms2 || ""}</span>
+      const bodies = await res.json();
+      if (!bodies.length) {
+        catalogGrid.innerHTML = `<p class="muted">No matching celestial bodies found.</p>`;
+        return;
+      }
+
+      catalogGrid.innerHTML = bodies
+        .map((b) => {
+          const fallback = getSpaceVisualSvg(b.slug, b.name, b.accent_color, 360);
+          return `
+            <a class="body-card" href="${getBodyPageUrl(b.slug)}" style="--accent:${b.accent_color}">
+              <div class="card-media">
+                <img src="${b.image_url || fallback}" alt="${b.name}" onerror="this.onerror=null;this.src='${fallback}'" />
+                <span class="badge">${b.category}</span>
               </div>
-              <p class="tagline">${b.tagline}</p>
-              <div class="mini-stats">
-                <div><small>Diameter</small><strong>${b.diameter_km || "-"}</strong></div>
-                <div><small>Moons</small><strong>${b.moons_count ?? 0}</strong></div>
+              <div class="card-body">
+                <div class="card-head">
+                  <h2>${b.name}</h2>
+                  <span class="gravity">${b.gravity_ms2 || ""}</span>
+                </div>
+                <p class="tagline">${b.tagline}</p>
+                <span class="cta-link">Open ${b.name} →</span>
               </div>
-              <span class="cta-link">Open Detail Page →</span>
-            </div>
-          </a>
-        `;
-      }).join("");
+            </a>
+          `;
+        })
+        .join("");
     }
 
-    document.querySelectorAll(".chip").forEach((btn) => {
+    searchInput.addEventListener("input", loadBodies);
+    catButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
-        btn.classList.add("active");
-        activeCategory = btn.dataset.cat;
+        activeCategory = btn.dataset.cat || "";
+        catButtons.forEach((b) => b.classList.toggle("active", b === btn));
         loadBodies();
       });
     });
 
-    searchInput.addEventListener("input", () => loadBodies());
     loadBodies();
+    window.SolarAtlasBeyond?.mount("beyondPlanetsSection");
   </script>
 </body>
 </html>
