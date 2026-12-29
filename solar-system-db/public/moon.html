@@ -52,14 +52,25 @@
       gap: 12px;
     }
 
-    .flag-svg {
+    .flag-img {
+      width: 48px;
+      height: 32px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      flex-shrink: 0;
+    }
+
+    .flag-fallback {
       width: 48px;
       height: 32px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.12);
       flex-shrink: 0;
-      overflow: hidden;
     }
 
     .country-dist {
@@ -102,54 +113,10 @@
   </div>
 
   <script src="/space-visuals.js"></script>
+  <script src="/world-countries.js"></script>
   <script>
     const SLUG = "moon";
     const root = document.getElementById("moonRoot");
-
-    const FLAGS = {
-      in: `<svg class="flag-svg" viewBox="0 0 36 24"><rect width="36" height="8" fill="#ff9933"/><rect y="8" width="36" height="8" fill="#ffffff"/><rect y="16" width="36" height="8" fill="#138808"/><circle cx="18" cy="12" r="3.2" fill="none" stroke="#000080" stroke-width="1"/></svg>`,
-      us: `<svg class="flag-svg" viewBox="0 0 36 24"><rect width="36" height="24" fill="#b22234"/><path d="M0 3h36M0 9h36M0 15h36M0 21h36" stroke="#fff" stroke-width="2"/><rect width="15" height="13" fill="#3c3b6e"/></svg>`,
-      fr: `<svg class="flag-svg" viewBox="0 0 36 24"><rect width="12" height="24" fill="#0055a4"/><rect x="12" width="12" height="24" fill="#ffffff"/><rect x="24" width="12" height="24" fill="#ef4135"/></svg>`,
-      de: `<svg class="flag-svg" viewBox="0 0 36 24"><rect width="36" height="8" fill="#000000"/><rect y="8" width="36" height="8" fill="#dd0000"/><rect y="16" width="36" height="8" fill="#ffce00"/></svg>`,
-      jp: `<svg class="flag-svg" viewBox="0 0 36 24"><rect width="36" height="24" fill="#ffffff"/><circle cx="18" cy="12" r="6" fill="#bc002d"/></svg>`,
-      cn: `<svg class="flag-svg" viewBox="0 0 36 24"><rect width="36" height="24" fill="#de2910"/><polygon points="7,5 8.2,8.5 11.8,8.5 8.9,10.6 10,14 7,11.9 4,14 5.1,10.6 2.2,8.5 5.8,8.5" fill="#ffde00"/></svg>`,
-      gb: `<svg class="flag-svg" viewBox="0 0 36 24"><rect width="36" height="24" fill="#012169"/><path d="M0 0L36 24M36 0L0 24" stroke="#fff" stroke-width="4"/><path d="M0 0L36 24M36 0L0 24" stroke="#c8102e" stroke-width="2"/><path d="M18 0v24M0 12h36" stroke="#fff" stroke-width="6"/><path d="M18 0v24M0 12h36" stroke="#c8102e" stroke-width="3.5"/></svg>`,
-      ru: `<svg class="flag-svg" viewBox="0 0 36 24"><rect width="36" height="8" fill="#ffffff"/><rect y="8" width="36" height="8" fill="#0039a6"/><rect y="16" width="36" height="8" fill="#d52b1e"/></svg>`,
-      ca: `<svg class="flag-svg" viewBox="0 0 36 24"><rect width="9" height="24" fill="#d80621"/><rect x="9" width="18" height="24" fill="#ffffff"/><rect x="27" width="9" height="24" fill="#d80621"/><circle cx="18" cy="12" r="4.2" fill="#d80621"/></svg>`,
-      au: `<svg class="flag-svg" viewBox="0 0 36 24"><rect width="36" height="24" fill="#00008b"/><rect width="18" height="12" fill="#012169"/><path d="M0 0L18 12M18 0L0 12" stroke="#fff" stroke-width="2"/><path d="M9 0v12M0 6h18" stroke="#c8102e" stroke-width="2.5"/><circle cx="27" cy="12" r="2.2" fill="#fff"/></svg>`
-    };
-
-    const moonCountries = [
-      { code: "in", name: "India", distance: "~384,400 km (avg)", note: "Chandrayaan-3 achieved a soft landing near the lunar south pole, advancing water-ice research." },
-      { code: "us", name: "United States", distance: "~384,400 km (avg)", note: "Led the crewed Apollo landings and now anchors the Artemis lunar exploration program." },
-      { code: "cn", name: "China", distance: "~384,400 km (avg)", note: "Operates Chang'e orbiters, landers, and far-side lunar sample-return missions." },
-      { code: "jp", name: "Japan", distance: "~384,400+ km (avg)", note: "Demonstrated pinpoint lunar landing with SLIM and collaborates on lunar mobility." },
-      { code: "ru", name: "Russia", distance: "~384,400 km (avg)", note: "Historic Luna program milestones laid early foundations for lunar surface science." },
-      { code: "fr", name: "France / EU", distance: "~384,400 km (avg)", note: "ESA contributes lunar communications, instruments, and Gateway habitation modules." },
-      { code: "de", name: "Germany", distance: "~384,400 km (avg)", note: "Supports lunar laser ranging, thermal sensors, and international deep-space tracking." },
-      { code: "gb", name: "United Kingdom", distance: "~384,400 km (avg)", note: "Contributes lunar optics, navigation research, and payload engineering." },
-      { code: "ca", name: "Canada", distance: "~384,400 km (avg)", note: "Developing Canadarm3 robotics for lunar orbit infrastructure." },
-      { code: "au", name: "Australia", distance: "~384,400 km (avg)", note: "Canberra Deep Space Communication Complex relays vital telemetry from lunar spacecraft." }
-    ];
-
-    function renderMoonCountries(list) {
-      const grid = document.getElementById("moonCountriesGrid");
-      if (!grid) return;
-      grid.innerHTML = list.length
-        ? list.map((c) => `
-            <div class="country-card">
-              <div class="country-top">
-                ${FLAGS[c.code] || ""}
-                <div>
-                  <strong>${c.name}</strong>
-                  <span class="country-dist">${c.distance}</span>
-                </div>
-              </div>
-              <p class="country-note">${c.note}</p>
-            </div>
-          `).join("")
-        : `<p class="muted">No matching country found.</p>`;
-    }
 
     (async () => {
       const res = await fetch(`/api/bodies/${SLUG}`);
@@ -191,19 +158,7 @@
           <ul class="facts-list">${facts.map((f) => `<li>${f}</li>`).join("")}</ul>
         </section>
 
-        <section class="glass-panel" style="margin-top: 20px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-            <div>
-              <p class="eyebrow" style="margin-bottom:4px;">Lunar Reach</p>
-              <h2>Distance from Countries to the Moon</h2>
-            </div>
-            <div class="country-toolbar">
-              <input id="countrySearch" class="country-search" type="search" placeholder="Search country..." />
-              <span class="badge">Avg ~384,400 km</span>
-            </div>
-          </div>
-          <div id="moonCountriesGrid" class="country-grid"></div>
-        </section>
+        <section id="worldCountriesSection" class="glass-panel" style="margin-top: 20px;"></section>
 
         <nav class="pager">
           <a class="btn ghost" href="/earth.html">← Earth</a>
@@ -212,17 +167,12 @@
         </nav>
       `;
 
-      renderMoonCountries(moonCountries);
-      document.getElementById("countrySearch").addEventListener("input", (e) => {
-        const q = e.target.value.trim().toLowerCase();
-        renderMoonCountries(
-          moonCountries.filter((c) => c.name.toLowerCase().includes(q) || c.note.toLowerCase().includes(q))
-        );
-      });
+      window.SolarAtlasCountries?.mount("worldCountriesSection", "moon");
     })();
   </script>
 </body>
 </html>
+
 
 
 
